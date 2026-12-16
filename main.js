@@ -25,6 +25,7 @@ export function mountEditor(root, initialLanguage, fontReady) {
 
   const byId = id => root.getElementById(id);
   const staff = byId('staff');
+  const scoreArea = staff.parentElement;
   const systems = byId('systems');
   const notes = byId('notes');
   const playbackButton = byId('playback');
@@ -364,6 +365,18 @@ export function mountEditor(root, initialLanguage, fontReady) {
     group.setAttribute('transform', `translate(${noteX(slot)} ${systemY(slot)})`);
   }
 
+  function focusStaffRow(slot) {
+    scoreArea.focus({ preventScroll: true });
+    const row = systems.children[Math.floor(slot / slotsPerSystem)];
+    const { top, bottom, height } = row.getBoundingClientRect();
+    const viewport = scoreArea.getBoundingClientRect();
+    if (top < viewport.top || height > scoreArea.clientHeight) {
+      scoreArea.scrollTop += top - viewport.top;
+    } else if (bottom > viewport.bottom) {
+      scoreArea.scrollTop += bottom - viewport.bottom;
+    }
+  }
+
   function layoutScore() {
     if (destroyed) return;
     const containerWidth = staff.clientWidth;
@@ -610,6 +623,7 @@ export function mountEditor(root, initialLanguage, fontReady) {
     const { note, editing, previewPlayed, hitNote } = draft;
     cancelDraft();
     if (hitNote && (!editing || note.y === hitNote.y)) {
+      focusStaffRow(hitNote.slot);
       if (!previewPlayed) void auditionNote(hitNote);
       return;
     }
@@ -625,6 +639,8 @@ export function mountEditor(root, initialLanguage, fontReady) {
     const after = { ...note, group };
     setScoreNote(slot, after);
     drawNote(group, after);
+    if (!after.rest) keyboardPitch = after.y;
+    focusStaffRow(slot);
     if (!previewPlayed) void auditionNote(after);
     if (!editing) {
       dotted = false;
@@ -697,7 +713,6 @@ export function mountEditor(root, initialLanguage, fontReady) {
   });
 
   let keyboardPitch = middleStaffY;
-  const scoreArea = staff.parentElement;
   scoreArea.addEventListener('keydown', event => {
     if (event.altKey || event.ctrlKey || event.metaKey || draft) return;
     const selected = scoreNotes.get(selectedSlot);
@@ -711,7 +726,7 @@ export function mountEditor(root, initialLanguage, fontReady) {
         selectNote(note?.slot);
         clearPreview();
         if (note) {
-          note.group.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          focusStaffRow(note.slot);
           void auditionNote(note);
         }
         break;
@@ -726,7 +741,7 @@ export function mountEditor(root, initialLanguage, fontReady) {
           keyboardPitch = pitch;
           if (nextScoreSlot < maxScoreSlots) {
             showPreview({ slot: nextScoreSlot, y: rest ? middleStaffY : pitch, duration, rest, accidental, dotted });
-            nextNoteGuide.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            focusStaffRow(nextScoreSlot);
           }
         }
         break;
@@ -735,7 +750,6 @@ export function mountEditor(root, initialLanguage, fontReady) {
         if (!selected && editTool === 'drawing') {
           clearPreview();
           commitNote({ slot: nextScoreSlot, y: rest ? middleStaffY : keyboardPitch, duration, rest, accidental, dotted }, false);
-          nextNoteGuide.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         }
         break;
       case 'Backspace':
