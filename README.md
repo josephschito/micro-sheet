@@ -2,26 +2,35 @@
 
 A lightweight editor for single-line melodies on desktop and mobile. Write on a treble-clef staff and listen as you compose.
 
-## Get started
+## Try the demo
 
-Open [index.html](index.html) in your browser. On mobile, open the same page from a static server your phone can reach.
+Serve this directory over HTTP and open `index.html`. For example, run `python3 -m http.server 8765` and visit `http://localhost:8765/`.
 
 - **Write** · Choose a duration and tap the staff at the pitch you want. The blue guide shows where the next note will appear.
-- **Edit** · Tap a note to select it, drag it to change its pitch, or use the toolbar to change its duration or accidental. Use the eraser to delete it, and the two arrows to undo or redo edits.
+- **Edit** · Tap a note to select it, drag it to change its pitch, or use the toolbar to change its duration and accidental. Use the eraser to delete it, and the two arrows to undo or redo edits.
 - **Listen** · Press ▶ to play the score. You can also hear notes as you add them or drag them to a new pitch.
-- **Set the key and meter** · Choose a key signature and either 4/4 or 3/4. The staff wraps to fit the available width.
+- **Use the keyboard** · Tab to the staff. Use ↑ and ↓ to choose a pitch, Enter to write it, and ← and → to select an existing note. Delete removes the selected note, and Escape clears the selection.
 
-## Use the API
+## Embed the editor
 
-```js
-microSheet.setLanguage('en');
-microSheet.setKey('C');
-microSheet.setMeter('3/4');
+Serve `editor.js` together with `main.js`, `i18n.js`, and `style.css`, keeping their relative paths. Import the editor from a module script in your page.
 
-const text = microSheet.exportScore();
-microSheet.importScore(text);
+```html
+<div id="score" style="--micro-sheet-height: 28rem"></div>
+
+<script type="module">
+  import { createMicroSheet } from './micro-sheet/editor.js';
+
+  const editor = createMicroSheet(document.querySelector('#score'), { language: 'en' });
+  editor.setKey('C');
+  editor.setMeter('3/4');
+
+  const text = editor.exportScore();
+  // editor.importScore(text);
+  // editor.destroy();
+</script>
 ```
 
 See [AGENTS.md](AGENTS.md) for the JSON score format and complete API reference.
 
-Built with plain JavaScript, Web Audio synthesis, and SMuFL music symbols rendered with Bravura.
+Built with plain JavaScript, Web Audio synthesis, and SMuFL music symbols rendered with Bravura. No build step or npm installation is required.

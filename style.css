@@ -1,11 +1,10 @@
-@font-face {
-  font-family: Bravura;
-  src: local('Bravura'),
-    url('https://cdn.jsdelivr.net/gh/steinbergmedia/bravura@a83fd92/redist/woff/Bravura.woff2')
-      format('woff2');
+:host {
+  display: block;
+  min-width: 0;
+  height: var(--micro-sheet-height, 32rem);
 }
 
-:root {
+.micro-sheet {
   color-scheme: light;
   --ink: #17212b;
   --line: #dce3e9;
@@ -13,21 +12,14 @@
   --pill: #edf2f6;
   --accent: #1762a8;
   --accent-bg: #cfe7ff;
-}
-
-body {
-  margin: 0;
   background: #fff;
   color: var(--ink);
   font: 14px system-ui, sans-serif;
   touch-action: manipulation;
-}
-
-main {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  height: 100vh;
-  height: 100dvh;
+  height: 100%;
+  container-type: inline-size;
 }
 
 .tools, .edit-tools, .symbols, .notation-tools, .score-settings {
@@ -206,7 +198,7 @@ main {
 }
 
 
-@media (max-width: 600px) {
+@container (max-width: 600px) {
   .tools {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -289,7 +281,7 @@ main {
   }
 }
 
-@media (max-width: 317px) {
+@container (max-width: 317px) {
   .notation-tools {
     grid-template-columns: minmax(0, 1fr);
   }

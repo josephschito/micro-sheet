@@ -24,12 +24,17 @@ A score is a JSON document. Version 1 describes a monophonic staff in treble cle
 - **Meter.** Supported values are `4/4` (default) and `3/4`.
 - **Position.** `slot` is an integer from 0 to 4095 that determines the order on the staff. Empty slots create visual space. Use a rest for silence during playback.
 - **Duration.** Supported values are `1/16`, `1/8`, `1/4`, `1/2`, and `1`. Set the optional `dotted` field to `true` to increase the duration by half.
-- **Note.** `pitch` is a letter from A to G followed by the octave number. `C4` is middle C. The supported range extends from `D3` to `F5`, corresponding to four ledger lines above and below the staff. The optional `accidental` field accepts `bb`, `b`, `n`, `#`, or `##`. When omitted, the note follows the key signature.
+- **Note.** `pitch` is a letter from A to G followed by the octave number. `C4` is middle C. The supported range extends from `D3` to `F5`, corresponding to four ledger lines above and below the staff. The optional `accidental` field accepts `bb`, `b`, `n`, `#`, or `##`. When omitted, the note inherits an accidental on the same pitch earlier in its measure, or follows the key signature if there is none.
 - **Rest.** Set `"rest": true` and omit `pitch` and `accidental`.
 
 ## JavaScript API
 
+Import `createMicroSheet` from `editor.js` and call it with an HTML element. It returns an independent editor instance. The optional `language` setting defaults to `en`. Call `destroy()` to remove the editor and release its audio and layout resources.
+
 ```js
+import { createMicroSheet } from './editor.js';
+
+const microSheet = createMicroSheet(document.querySelector('#score'));
 const text = microSheet.exportScore();
 microSheet.importScore(text);
 ```

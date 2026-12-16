@@ -1,6 +1,4 @@
-'use strict';
-
-const translations = {
+export const translations = {
   en: {
     tools: 'Tools',
     edit: 'Editing and playback',
