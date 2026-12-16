@@ -4,6 +4,8 @@ A lightweight editor for single-line melodies on desktop and mobile. Write on a 
 
 ## Try the demo
 
+[Open the live demo on GitHub Pages](https://josephschito.github.io/micro-sheet/).
+
 Serve this directory over HTTP and open `index.html`. For example, run `python3 -m http.server 8765` and visit `http://localhost:8765/`.
 
 - **Write** · Choose a duration and tap the staff at the pitch you want. The blue guide shows where the next note will appear.
