@@ -15,7 +15,7 @@ Serve this directory over HTTP and open `index.html`. For example, run `python3 
 
 ## Embed the editor
 
-Serve `editor.js` together with `main.js`, `i18n.js`, and `style.css`, keeping their relative paths. Import the editor from a module script in your page.
+Serve `editor.js` together with `main.js`, `abc.js`, `i18n.js`, and `style.css`, keeping their relative paths. Import the editor from a module script in your page.
 
 ```html
 <div id="score" style="--micro-sheet-height: 28rem"></div>
@@ -24,15 +24,18 @@ Serve `editor.js` together with `main.js`, `i18n.js`, and `style.css`, keeping t
   import { createMicroSheet } from './micro-sheet/editor.js';
 
   const editor = createMicroSheet(document.querySelector('#score'), { language: 'en' });
-  editor.setKey('C');
-  editor.setMeter('3/4');
+  editor.importScore(`X:1
+T:First melody
+M:3/4
+L:1/8
+K:C
+C2 D2 E2 |]`);
 
-  const text = editor.exportScore();
-  // editor.importScore(text);
+  const abc = editor.exportScore();
   // editor.destroy();
 </script>
 ```
 
-See [AGENTS.md](AGENTS.md) for the JSON score format and complete API reference.
+Starting with v0.2.0, import and export use ABC notation. See [AGENTS.md](AGENTS.md) for the supported ABC subset and API reference.
 
 Built with plain JavaScript, Web Audio synthesis, and SMuFL music symbols rendered with Bravura. No build step or npm installation is required.

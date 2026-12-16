@@ -1,10 +1,10 @@
 import { translations } from './i18n.js';
+import { abcDuration, formatABC, parseABC } from './abc.js';
 
 export function mountEditor(root, initialLanguage, fontReady) {
   const document = root.ownerDocument;
   let destroyed = false;
   const glyph = String.fromCodePoint;
-  const durationValues = ['1/16', '1/8', '1/4', '1/2', '1'];
   const maxScoreSlots = 4096;
   const durations = [
     ['sixteenth', 0xE1D9, 0xE4E7],
@@ -47,7 +47,8 @@ export function mountEditor(root, initialLanguage, fontReady) {
   const desktopStaffScale = 1120 / 760;
   const compactStaffScale = 1.22;
   let staffWidth = 760;
-  const clefX = 20;
+  const staffLeft = 22;
+  const clefX = 28;
   const clefGlyph = glyph(0xE050);
   const glyphCanvas = document.createElement('canvas');
   glyphCanvas.width = 1;
@@ -96,13 +97,13 @@ export function mountEditor(root, initialLanguage, fontReady) {
   function signatureLayout() {
     const fifths = keys.get(key.value);
     const count = Math.abs(fifths);
-    const accidentalX = 52;
+    const accidentalX = clefX + 32;
     const accidentalGlyph = glyph(fifths > 0 ? 0xE262 : 0xE260);
     const [numerator, denominator] = meter.value.split('/');
     const digits = value => Array.from(value, digit => glyph(0xE080 + Number(digit))).join('');
     const top = digits(numerator);
     const bottom = digits(denominator);
-    const meterX = 56 + count * 10;
+    const meterX = clefX + 36 + count * 10;
     const topBounds = glyphBounds(top, 16);
     const bottomBounds = glyphBounds(bottom, 16);
     const meterLeft = meterX + Math.min(topBounds.left, bottomBounds.left);
@@ -169,6 +170,36 @@ export function mountEditor(root, initialLanguage, fontReady) {
     showPlayback(Boolean(activePlayback));
   }
 
+  const toolIcons = [];
+
+  function centerToolIcons() {
+    if (!glyphContext) return;
+    const staffFont = glyphContext.font;
+    glyphContext.font = '26px Bravura';
+    for (const group of toolIcons) {
+      let left = Infinity;
+      let top = Infinity;
+      let right = -Infinity;
+      let bottom = -Infinity;
+      for (const text of group.children) {
+        const metrics = glyphContext.measureText(text.textContent);
+        const anchor = text.getAttribute('text-anchor') === 'middle' ? metrics.width / 2 : 0;
+        const x = Number(text.getAttribute('x')) - anchor;
+        const y = Number(text.getAttribute('y'));
+        left = Math.min(left, x - metrics.actualBoundingBoxLeft);
+        right = Math.max(right, x + metrics.actualBoundingBoxRight);
+        top = Math.min(top, y - metrics.actualBoundingBoxAscent);
+        bottom = Math.max(bottom, y + metrics.actualBoundingBoxDescent);
+      }
+      const width = right - left;
+      const height = bottom - top;
+      if (!(width > 0 && height > 0)) continue;
+      const scale = Math.min(1, 25 / width, 29 / height);
+      group.setAttribute('transform', `translate(${16 - (left + right) * scale / 2} ${19 - (top + bottom) * scale / 2}) scale(${scale})`);
+    }
+    glyphContext.font = staffFont;
+  }
+
   function tool(group, label, character, activate) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -177,15 +208,18 @@ export function mountEditor(root, initialLanguage, fontReady) {
     button.setAttribute('aria-label', messages[label]);
     button.setAttribute('aria-pressed', 'false');
     const icon = document.createElementNS(svgNamespace, 'svg');
-    icon.setAttribute('viewBox', '0 0 32 48');
+    icon.setAttribute('viewBox', '0 0 32 38');
     icon.setAttribute('aria-hidden', 'true');
+    const groupIcon = document.createElementNS(svgNamespace, 'g');
+    toolIcons.push(groupIcon);
+    icon.append(groupIcon);
     const hasStem = character === 0xE1E7 || (character >= 0xE1D3 && character <= 0xE1D9);
-    const baseline = hasStem ? 36 : 24;
+    const baseline = hasStem ? 29 : 19;
     if (character === 0xE1E7) {
-      musicText(icon, 8, baseline, glyph(0xE1D5));
-      musicText(icon, 20, baseline, glyph(character));
+      musicText(groupIcon, 8, baseline, glyph(0xE1D5));
+      musicText(groupIcon, 20, baseline, glyph(character));
     } else {
-      const symbol = musicText(icon, 16, baseline, glyph(character));
+      const symbol = musicText(groupIcon, 16, baseline, glyph(character));
       symbol.setAttribute('text-anchor', 'middle');
     }
     button.append(icon);
@@ -413,7 +447,7 @@ export function mountEditor(root, initialLanguage, fontReady) {
         system.setAttribute('transform', `translate(0 ${row * systemHeight})`);
         const lines = document.createElementNS(svgNamespace, 'path');
         let path = '';
-        for (let y = topStaffY; y <= bottomStaffY; y += staffSpace) path += `M12 ${y}H${width - 12}`;
+        for (let y = topStaffY; y <= bottomStaffY; y += staffSpace) path += `M${staffLeft} ${y}H${width - 12}`;
         lines.setAttribute('d', path);
         lines.setAttribute('fill', 'none');
         lines.setAttribute('stroke', 'currentColor');
@@ -427,6 +461,9 @@ export function mountEditor(root, initialLanguage, fontReady) {
         surface.setAttribute('height', lowestY - highestY + noteStep);
         surface.setAttribute('fill', 'transparent');
         system.append(surface, lines);
+        const rowNumber = musicText(system, 2, middleStaffY + 3, String(row + 1));
+        rowNumber.setAttribute('class', 'staff-row-number');
+        rowNumber.setAttribute('aria-hidden', 'true');
         musicText(system, clefX, 90, clefGlyph);
         drawSignature(system, signature, row === 0);
         systems.append(system);
@@ -771,6 +808,7 @@ export function mountEditor(root, initialLanguage, fontReady) {
   const pitchClasses = [0, 2, 4, 5, 7, 9, 11];
   const sharpOrder = [3, 0, 4, 1, 5, 2, 6];
   const flatOrder = [6, 2, 5, 1, 4, 0, 3];
+  const accidentalGlyphs = [0xE264, 0xE260, 0xE261, 0xE262, 0xE263];
   const alteration = { [0xE260]: -1, [0xE261]: 0, [0xE262]: 1, [0xE263]: 2, [0xE264]: -2 };
   const secondsPerBeat = 0.5;
   let audioContext;
@@ -805,6 +843,7 @@ export function mountEditor(root, initialLanguage, fontReady) {
   observer.observe(staff.parentElement);
   fontReady.then(() => {
     if (destroyed) return;
+    centerToolIcons();
     cancelDraft();
     clearPreview();
     for (const note of scoreNotes.values()) {
@@ -837,7 +876,6 @@ export function mountEditor(root, initialLanguage, fontReady) {
     );
     if (octave === undefined) throw new RangeError(messages.transposeRange);
 
-    const signs = [0xE264, 0xE260, 0xE261, 0xE262, 0xE263];
     const targetAccidentals = new Map();
     let previousMeasure = -1;
     return scoreTimeline(entries, fromFifths).map(({ note, offset: oldOffset, measure }) => {
@@ -854,7 +892,7 @@ export function mountEditor(root, initialLanguage, fontReady) {
       const midi = naturalPitch(pitchStep(note.y)) + oldOffset;
       const offset = midi + rawDelta + octave * 12 - naturalPitch(step);
       const inherited = targetAccidentals.get(step) ?? keyAlteration(step, toFifths);
-      const accidental = offset === inherited ? undefined : signs[offset + 2];
+      const accidental = offset === inherited ? undefined : accidentalGlyphs[offset + 2];
       if (offset !== inherited && accidental === undefined) throw new RangeError(messages.transposeAccidental);
       if (accidental !== undefined) targetAccidentals.set(step, offset);
       return { ...note, y, accidental, group: document.createElementNS(svgNamespace, 'g') };
@@ -924,87 +962,35 @@ export function mountEditor(root, initialLanguage, fontReady) {
 
   meter.addEventListener('change', () => setMeter(meter.value));
 
-  const scoreFormat = 'micro-sheet';
-  const scoreVersion = 1;
-  const pitchNames = 'CDEFGAB';
-  const accidentalCodes = new Map([
-    ['bb', 0xE264], ['b', 0xE260], ['n', 0xE261], ['#', 0xE262], ['##', 0xE263],
-  ]);
-  const accidentalNames = new Map([...accidentalCodes].map(([name, code]) => [code, name]));
-
   function exportScore() {
-    const entries = orderedScore().map(note => {
-      const entry = { slot: note.slot, duration: durationValues[note.duration] };
-      if (note.rest) {
-        entry.rest = true;
-      } else {
-        const step = pitchStep(note.y);
-        entry.pitch = pitchNames[(step % 7 + 7) % 7] + (4 + Math.floor(step / 7));
-        if (note.accidental !== undefined) entry.accidental = accidentalNames.get(note.accidental);
-      }
-      if (note.dotted) entry.dotted = true;
-      return entry;
-    });
-    return JSON.stringify({
-      format: scoreFormat,
-      version: scoreVersion,
-      key: currentKey,
-      meter: currentMeter,
-      notes: entries,
-    }, null, 2);
+    const entries = orderedScore().map(note => ({
+      step: note.rest ? undefined : pitchStep(note.y),
+      ticks: quarterBeats(note) * 8,
+      accidental: note.rest ? undefined : alteration[note.accidental],
+    }));
+    return formatABC(entries, currentMeter, currentKey);
   }
 
   function importScore(text) {
-    if (typeof text !== 'string') throw new TypeError('Lo spartito deve essere una stringa JSON.');
-    const data = JSON.parse(text);
-    if (!data || data.format !== scoreFormat || data.version !== scoreVersion) {
-      throw new RangeError('Formato o versione dello spartito non supportati.');
-    }
-    if (!keys.has(data.key)) throw new RangeError('Tonalità non valida: ' + data.key);
-    if (!supportedMeters.has(data.meter)) {
-      throw new RangeError('Metro non valido: ' + data.meter);
-    }
-    if (!Array.isArray(data.notes) || data.notes.length > maxScoreSlots) {
-      throw new RangeError('Elenco delle note non valido.');
-    }
-
-    const usedSlots = new Set();
-    const nextNotes = data.notes.map((entry, index) => {
-      const fail = reason => { throw new RangeError(`notes[${index}]: ${reason}`); };
-      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) fail('elemento non valido');
-      const { slot, pitch, accidental, rest, dotted } = entry;
-      if (!Number.isInteger(slot) || slot < 0 || slot >= maxScoreSlots) fail('posizione fuori intervallo');
-      if (usedSlots.has(slot)) fail('posizione duplicata');
-      usedSlots.add(slot);
-
-      const duration = durationValues.indexOf(entry.duration);
-      if (duration < 0) fail('durata non valida');
-      if (rest !== undefined && typeof rest !== 'boolean') fail('pausa non valida');
-      if (dotted !== undefined && typeof dotted !== 'boolean') fail('punto di valore non valido');
-
-      let y = middleStaffY;
-      if (rest) {
-        if (pitch !== undefined || accidental !== undefined) fail('una pausa non può avere altezza o alterazione');
-      } else {
-        if (typeof pitch !== 'string' || pitch.length !== 2 || !/^[A-G][3-5]$/.test(pitch)) fail('altezza non valida');
-        const step = (Number(pitch[1]) - 4) * 7 + pitchNames.indexOf(pitch[0]);
-        y = bottomStaffY - (step - 2) * noteStep;
-        if (y < highestY || y > lowestY) fail('altezza fuori pentagramma');
-        if (accidental !== undefined && !accidentalCodes.has(accidental)) fail('alterazione non valida');
-      }
-
-      return {
-        slot, duration, y, rest: rest ?? false, dotted: dotted ?? false,
-        accidental: accidentalCodes.get(accidental),
-        group: document.createElementNS(svgNamespace, 'g'),
-      };
+    const parsed = parseABC(text, {
+      supportsKey: name => keys.has(name),
+      keyOffset: (step, name) => keyAlteration(step, keys.get(name)),
+      minStep: pitchStep(lowestY),
+      maxStep: pitchStep(highestY),
+      maxNotes: maxScoreSlots,
     });
-
+    const entries = parsed.notes.map(({ step, ticks, accidental }, slot) => ({
+      ...abcDuration(ticks),
+      slot,
+      rest: step === undefined,
+      y: step === undefined ? middleStaffY : bottomStaffY - (step - 2) * noteStep,
+      accidental: accidental === undefined ? undefined : accidentalGlyphs[accidental + 2],
+      group: document.createElementNS(svgNamespace, 'g'),
+    }));
     const previous = [currentKey, currentMeter, orderedScore()];
-    const next = [majorKeys[keys.get(data.key) + 7], data.meter, nextNotes];
-    const applyImport = score => applyScore(...score);
-    applyImport(next);
-    recordChange(() => applyImport(previous), () => applyImport(next));
+    const next = [majorKeys[keys.get(parsed.key) + 7], parsed.meter, entries];
+    applyScore(...next);
+    recordChange(() => applyScore(...previous), () => applyScore(...next));
   }
 
   function showPlayback(playing) {

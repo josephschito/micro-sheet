@@ -2,30 +2,23 @@
 
 The README must be written in English.
 
-# micro-sheet score format, version 1
+## ABC score format
 
-A score is a JSON document. Version 1 describes a monophonic staff in treble clef. Each slot can contain one note or one rest.
+Starting with v0.2.0, `exportScore()` and `importScore(text)` exchange [ABC 2.1 notation](https://abcnotation.com/wiki/abc:standard:v2.1). They use the same method names as v0.1, which used JSON. Keep using the v0.1 release to read older JSON exports.
 
-```json
-{
-  "format": "micro-sheet",
-  "version": 1,
-  "key": "C",
-  "meter": "4/4",
-  "notes": [
-    { "slot": 0, "duration": "1/4", "pitch": "C4" },
-    { "slot": 1, "duration": "1/4", "pitch": "D4" },
-    { "slot": 2, "duration": "1/4", "pitch": "E4" }
-  ]
-}
+```abc
+X:1
+T:Micro-sheet
+M:4/4
+L:1/8
+%%propagate-accidentals octave
+K:C
+C2 D2 E2 F2 |]
 ```
 
-- **Key signature.** `key` uses the major key name, such as `Eb`. Import also accepts the relative minor name, such as `Cm`. Export always uses the major key name. Import preserves the pitches written in the document.
-- **Meter.** Supported values are `4/4` (default) and `3/4`.
-- **Position.** `slot` is an integer from 0 to 4095 that determines the order on the staff. Empty slots create visual space. Use a rest for silence during playback.
-- **Duration.** Supported values are `1/16`, `1/8`, `1/4`, `1/2`, and `1`. Set the optional `dotted` field to `true` to increase the duration by half.
-- **Note.** `pitch` is a letter from A to G followed by the octave number. `C4` is middle C. The supported range extends from `D3` to `F5`, corresponding to four ledger lines above and below the staff. The optional `accidental` field accepts `bb`, `b`, `n`, `#`, or `##`. When omitted, the note inherits an accidental on the same pitch earlier in its measure, or follows the key signature if there is none.
-- **Rest.** Set `"rest": true` and omit `pitch` and `accidental`.
+Micro-sheet supports one melody in treble clef, pitches from D3 to F5, major or relative minor key signatures, and 4/4 or 3/4 meter. Supported editor durations are sixteenth, eighth, quarter, half, and whole notes and rests, with an optional single dot. ABC ties are read when their combined duration is supported. Exports split notes crossing a barline and link the fragments with ABC ties. Rests across barlines may be divided differently after import, with the same total duration.
+
+Imports read ABC comments, octave marks, ordinary barlines, visible rests, explicit accidentals, and octave- or pitch-wide accidental propagation. An import preserves the sounding pitches and durations, fits events to the editor's regular measure grid, and packs them into consecutive slots. Tune titles, visual gaps between editor slots, and source line breaks are outside the score model. Multiple tunes, chords, repeats, tuplets, voice declarations, and mid-tune key or meter changes are outside the supported subset. The editor supports up to 4096 slots.
 
 ## JavaScript API
 
@@ -35,18 +28,18 @@ Import `createMicroSheet` from `editor.js` and call it with an HTML element. It 
 import { createMicroSheet } from './editor.js';
 
 const microSheet = createMicroSheet(document.querySelector('#score'));
-const text = microSheet.exportScore();
-microSheet.importScore(text);
+const abc = microSheet.exportScore();
+microSheet.importScore(abc);
 ```
 
-`exportScore()` returns a JSON string ordered by slot. `importScore(text)` validates the document before replacing the score, including its meter and key signature. The entire import is a single undoable and redoable edit. Malformed JSON, an unsupported version, or an invalid value throws an exception and leaves the current score intact.
+`importScore(text)` validates the tune before replacing the score, including its meter and key signature. The entire import is a single undoable and redoable edit. Invalid or unsupported ABC leaves the current score intact.
 
 ```js
 microSheet.setKey('Eb');
-microSheet.setMeter('6/8');
+microSheet.setMeter('3/4');
 ```
 
-`setKey(name)` accepts a major key name or its relative minor name. A new key signature transposes the existing pitched notes. `getKey()` returns the major key name for the current key signature. `setMeter(value)` accepts a supported meter string and recalculates the barlines. Both setters update the corresponding control and record a change for Undo and Redo when the value changes. An invalid input throws a `RangeError` without changing the score.
+`setKey(name)` accepts a major key name or its relative minor name. A new key signature transposes the existing pitched notes. `getKey()` returns the major key name for the current key signature. `setMeter(value)` accepts `4/4` or `3/4` and recalculates the barlines. Both setters update the corresponding control and record a change for Undo and Redo when the value changes. An invalid input throws a `RangeError` without changing the score.
 
 ```js
 microSheet.setLanguage('it');
