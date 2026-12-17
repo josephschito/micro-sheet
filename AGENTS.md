@@ -42,8 +42,16 @@ microSheet.setMeter('3/4');
 `setKey(name)` accepts a major key name or its relative minor name. A new key signature transposes the existing pitched notes. `getKey()` returns the major key name for the current key signature. `setMeter(value)` accepts `4/4` or `3/4` and recalculates the barlines. Both setters update the corresponding control and record a change for Undo and Redo when the value changes. An invalid input throws a `RangeError` without changing the score.
 
 ```js
+const microSheet = createMicroSheet(element, { onChange: () => save(microSheet.exportScore()) });
+microSheet.importScore(abc);
+microSheet.clearHistory();
+```
+
+`onChange` is called after each edit made in the editor, Undo and Redo included. Calls to `importScore`, `setKey`, and `setMeter` do not trigger it. `clearHistory()` forgets the edits made so far, so that Undo cannot go back past a score you just loaded.
+
+```js
 microSheet.setLanguage('it');
 microSheet.getLanguage(); // 'it'
 ```
 
-The interface starts in English. Supported language codes are `en` (English), `de` (German), `es` (Spanish), `fr` (French), `it` (Italian), `pt` (Portuguese), `sq` (Albanian), and `sv` (Swedish). `setLanguage(code)` updates interface labels, tooltips, and accessible names immediately. It leaves the score and its history unchanged. Unsupported codes throw a `RangeError`.
+The interface starts in English. Supported language codes are `en` (English), `de` (German), `es` (Spanish), `fr` (French), `it` (Italian), `pt` (Portuguese), `sq` (Albanian), and `sv` (Swedish). `setLanguage(code)` updates interface labels, tooltips, and accessible names immediately. Key names follow the language too: “Do maggiore” in Italian, “B-Dur” for B flat major in German. It leaves the score and its history unchanged. Unsupported codes throw a `RangeError`.

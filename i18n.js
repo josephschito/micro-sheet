@@ -264,3 +264,30 @@ export const translations = {
     transposeAccidental: 'Transponeringen kräver ett förtecken utöver dubbelkors eller dubbelt b.',
   },
 };
+
+const doReMi = { C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si' };
+const noteNames = {
+  es: doReMi,
+  fr: { ...doReMi, D: 'Ré' },
+  it: doReMi,
+  pt: { ...doReMi, C: 'Dó', D: 'Ré', F: 'Fá', A: 'Lá' },
+  sq: doReMi,
+};
+
+// German has a name for each altered note, and B is the English B flat.
+const germanNotes = {
+  Cb: 'Ces', C: 'C', 'C#': 'Cis', Db: 'Des', D: 'D', 'D#': 'Dis', Eb: 'Es', E: 'E', F: 'F', 'F#': 'Fis',
+  Gb: 'Ges', G: 'G', 'G#': 'Gis', Ab: 'As', A: 'A', 'A#': 'Ais', Bb: 'B', B: 'H',
+};
+
+// How a language calls a key: "Bb" and "major" are "Si♭ maggiore" in Italian.
+export function keyName(tonic, mode, language) {
+  const modeName = translations[language][mode];
+  if (language === 'de') {
+    const note = germanNotes[tonic];
+    return (mode === 'minor' ? note.toLowerCase() : note) + '-' + modeName;
+  }
+  const note = noteNames[language]?.[tonic[0]] ?? tonic[0];
+  const accidental = tonic.slice(1).replace('#', '♯').replace('b', '♭');
+  return note + accidental + (language === 'sv' ? '-' : ' ') + modeName;
+}

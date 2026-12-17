@@ -2,7 +2,7 @@ import { mountEditor } from './main.js';
 import { translations } from './i18n.js';
 
 const stylesheet = new URL('./style.css', import.meta.url);
-const fontUrl = 'https://cdn.jsdelivr.net/gh/steinbergmedia/bravura@a83fd92/redist/woff/Bravura.woff2';
+const fontUrl = new URL('./Bravura.woff2', import.meta.url);
 const fonts = new WeakMap();
 
 const editorMarkup = `
@@ -48,14 +48,14 @@ const editorMarkup = `
 function loadBravura(document) {
   if (!document.fonts || !document.defaultView?.FontFace) return Promise.resolve();
   if (!fonts.has(document)) {
-    const font = new document.defaultView.FontFace('Bravura', `local("Bravura"), url("${fontUrl}") format("woff2")`);
+    const font = new document.defaultView.FontFace('Bravura', `local("Bravura"), url("${fontUrl.href}") format("woff2")`);
     document.fonts.add(font);
     fonts.set(document, font.load().catch(() => {}));
   }
   return fonts.get(document);
 }
 
-export function createMicroSheet(container, { language = 'en' } = {}) {
+export function createMicroSheet(container, { language = 'en', onChange } = {}) {
   if (container?.namespaceURI !== 'http://www.w3.org/1999/xhtml') {
     throw new TypeError('An HTML container element is required.');
   }
@@ -81,7 +81,7 @@ export function createMicroSheet(container, { language = 'en' } = {}) {
   container.append(host);
 
   try {
-    return mountEditor(root, language, loadBravura(document));
+    return mountEditor(root, language, loadBravura(document), onChange);
   } catch (error) {
     host.remove();
     throw error;

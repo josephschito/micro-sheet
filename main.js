@@ -1,7 +1,7 @@
-import { translations } from './i18n.js';
+import { keyName, translations } from './i18n.js';
 import { abcDuration, formatABC, parseABC } from './abc.js';
 
-export function mountEditor(root, initialLanguage, fontReady) {
+export function mountEditor(root, initialLanguage, fontReady, onChange) {
   const document = root.ownerDocument;
   let destroyed = false;
   const glyph = String.fromCodePoint;
@@ -135,10 +135,6 @@ export function mountEditor(root, initialLanguage, fontReady) {
     }
   }
 
-  function displayPitch(name) {
-    return name.replace('#', '♯').replace('b', '♭');
-  }
-
   for (const major of majorKeys) {
     const option = document.createElement('option');
     option.value = major;
@@ -161,10 +157,7 @@ export function mountEditor(root, initialLanguage, fontReady) {
     }
 
     for (const [index, option] of Array.from(key.options).entries()) {
-      const separator = code === 'de' || code === 'sv' ? '-' : ' ';
-      const major = displayPitch(majorKeys[index]) + separator + messages.major;
-      const minor = displayPitch(minorKeys[index]) + separator + messages.minor;
-      option.textContent = major + ' / ' + minor;
+      option.textContent = keyName(majorKeys[index], 'major', code) + ' / ' + keyName(minorKeys[index], 'minor', code);
     }
 
     showPlayback(Boolean(activePlayback));
@@ -717,6 +710,31 @@ export function mountEditor(root, initialLanguage, fontReady) {
     undoHistory.push({ undo, redo });
     redoHistory.length = 0;
     updateHistoryButtons();
+    reportChange();
+  }
+
+  function clearHistory() {
+    undoHistory.length = 0;
+    redoHistory.length = 0;
+    updateHistoryButtons();
+  }
+
+  // The embedding page hears of the edits made by hand, not of its own calls.
+  let calledByPage = false;
+
+  function reportChange() {
+    if (!calledByPage) onChange?.();
+  }
+
+  function fromPage(method) {
+    return (...args) => {
+      calledByPage = true;
+      try {
+        return method(...args);
+      } finally {
+        calledByPage = false;
+      }
+    };
   }
 
   undoButton.addEventListener('click', () => {
@@ -726,6 +744,7 @@ export function mountEditor(root, initialLanguage, fontReady) {
     change.undo();
     redoHistory.push(change);
     updateHistoryButtons();
+    reportChange();
   });
 
   redoButton.addEventListener('click', () => {
@@ -735,6 +754,7 @@ export function mountEditor(root, initialLanguage, fontReady) {
     change.redo();
     undoHistory.push(change);
     updateHistoryButtons();
+    reportChange();
   });
 
   function removeNote(note) {
@@ -1145,7 +1165,8 @@ export function mountEditor(root, initialLanguage, fontReady) {
   setLanguage(initialLanguage);
 
   return {
-    setKey, getKey: () => currentKey, setMeter, exportScore, importScore,
+    setKey: fromPage(setKey), getKey: () => currentKey, setMeter: fromPage(setMeter),
+    exportScore, importScore: fromPage(importScore), clearHistory,
     setLanguage, getLanguage: () => language,
     destroy() {
       if (destroyed) return;
