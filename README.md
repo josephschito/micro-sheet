@@ -15,7 +15,7 @@ Serve this directory over HTTP and open `index.html`. For example, run `python3 
 
 ## Embed the editor
 
-Serve `editor.js` together with `main.js`, `abc.js`, `i18n.js`, and `style.css`, keeping their relative paths. Import the editor from a module script in your page.
+Serve `editor.js` together with `main.js`, `abc.js`, `i18n.js`, `style.css`, and `Bravura.woff2`, keeping their relative paths. Import the editor from a module script in your page.
 
 ```html
 <div id="score" style="--micro-sheet-height: 28rem"></div>
@@ -38,4 +38,8 @@ C2 D2 E2 |]`);
 
 Starting with v0.2.0, import and export use ABC notation. See [AGENTS.md](AGENTS.md) for the supported ABC subset and API reference.
 
-Built with plain JavaScript, Web Audio synthesis, and SMuFL music symbols rendered with Bravura. No build step or npm installation is required.
+Built with plain JavaScript, Web Audio synthesis, and SMuFL music symbols rendered with Bravura. No build step or npm installation is required, and nothing is loaded from other sites.
+
+## License
+
+[MIT](LICENSE). The Bravura font is © Steinberg Media Technologies GmbH, under the [SIL Open Font License](Bravura-LICENSE.txt).
